@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vector-tesla-graphlab"
+version = "0.1.0"
+description = "Reproducible, dependency-free experiments on undirected graph resilience."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "Vector Tesla"}]
+license = {file = "LICENSE"}
+keywords = ["graphs", "resilience", "education", "network-science"]
+
+[project.scripts]
+vt-graphlab = "vector_tesla_graphlab.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
