@@ -1,7 +1,8 @@
 """Undirected, unweighted, simple graphs with integer vertex IDs."""
 from collections import deque
 from dataclasses import dataclass
-from typing import Iterable, Literal
+from math import isqrt
+from typing import Iterable
 
 @dataclass(frozen=True)
 class Graph:
@@ -99,10 +100,16 @@ def shortest_path(graph: Graph, source: int, target: int,
                 todo.append(v)
     return None
 
-def synthetic_graph(kind: Literal["path", "ring", "wheel"], n: int = 12) -> Graph:
+TOPOLOGIES = ("path", "ring", "wheel", "star", "tree", "mesh", "small-world")
+
+def synthetic_graph(kind: str, n: int = 12) -> Graph:
     """Generate an illustrative graph without private project data.
 
-    The wheel uses vertex 0 as its hub; the remaining vertices form a rim.
+    Wheel and star use vertex 0 as hub. Tree is a binary heap tree.
+    Mesh is a row-major rectangular grid with a possibly partial last row.
+    Small-world is a ring with floor(n/2) pseudorandom long-range shortcuts,
+    using a fixed seed and an explicit LCG for cross-language reproducibility.
+    It is small-world-inspired, not a claim of measured small-world behavior.
     """
     if type(n) is not int or n < 4:
         raise ValueError("Synthetic graphs require n >= 4")
@@ -113,6 +120,24 @@ def synthetic_graph(kind: Literal["path", "ring", "wheel"], n: int = 12) -> Grap
     elif kind == "wheel":
         edges = [(i, i+1) for i in range(1, n-1)] + [(n-1, 1)]
         edges += [(0, i) for i in range(1, n)]
+    elif kind == "star":
+        edges = [(0, i) for i in range(1, n)]
+    elif kind == "tree":
+        edges = [((i-1)//2, i) for i in range(1, n)]
+    elif kind == "mesh":
+        width = isqrt(n-1)+1
+        edges = [(i, i+1) for i in range(n-1) if i % width != width-1]
+        edges += [(i, i+width) for i in range(n-width)]
+    elif kind == "small-world":
+        edges = [(i, (i+1) % n) for i in range(n)]
+        # Select from a shrinking list of non-ring edges using a
+        # specified deterministic pseudorandom generator (not cryptographic).
+        candidates = [(u, v) for u in range(n) for v in range(u+1, n)
+                      if v-u not in (1, n-1)]
+        state = 88
+        for _ in range(min(n//2, len(candidates))):
+            state = (1664525*state + 1013904223) % 2**32
+            edges.append(candidates.pop(state % len(candidates)))
     else:
         raise ValueError(f"Unknown topology: {kind!r}")
     return Graph(n, tuple(edges))
